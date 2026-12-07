@@ -545,6 +545,7 @@
       <button class="btn btn-primary" id="btnSave" onclick="gSaveData()" style="padding:6px 14px;font-size:11px;display:none">☁️ Sauvegarder</button>
       <button class="btn btn-ghost" id="btnLoad" onclick="gLoadData()" style="padding:6px 14px;font-size:11px;display:none">⬇ Charger</button>
     </div>
+    <button class="btn btn-ghost" onclick="copyForExcalibur()" style="padding:6px 14px;font-size:11px;color:#f59e0b;border-color:#f59e0b">📋 EXCALIBUR</button>
     <span class="sync-status" id="suivi-syncStatus">Non connecté</span>
   </div>
 
@@ -3073,7 +3074,39 @@ function updateSyncStatus() {
 // ---- INITIAL RENDER ----
 renderDashboard();
 updateSyncStatus();
-
+// ======================================================
+// ---- PASSERELLE EXCALIBUR (copier les interventions) ----
+// ======================================================
+async function copyForExcalibur() {
+  const data = getData();
+  if (!data.length) {
+    setSyncStatus('⚠ Aucune intervention à copier');
+    return;
+  }
+  const payload = JSON.stringify({
+    version: 1,
+    source: 'suivi',
+    exportedAt: new Date().toISOString(),
+    interventions: data
+  });
+  try {
+    await navigator.clipboard.writeText(payload);
+    setSyncStatus('📋 ' + data.length + ' interventions copiées — collez dans EXCALIBUR', true);
+    setTimeout(updateSyncStatus, 6000);
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = payload;
+    ta.style.cssText = 'position:fixed;top:15%;left:5%;width:90%;height:40vh;z-index:9999;font-size:12px;padding:10px;background:#111;color:#fff;border:2px solid #f59e0b;border-radius:8px';
+    const close = document.createElement('button');
+    close.textContent = '✕ Fermer';
+    close.style.cssText = 'position:fixed;top:calc(15% + 42vh);left:50%;transform:translateX(-50%);z-index:9999;background:#f59e0b;color:#000;border:none;padding:12px 24px;border-radius:8px;font-weight:700';
+    close.onclick = () => { ta.remove(); close.remove(); };
+    document.body.appendChild(ta);
+    document.body.appendChild(close);
+    ta.select();
+    setSyncStatus('📋 Copiez tout le texte affiché, puis collez dans EXCALIBUR');
+  }
+}
 // ---- SERVICE WORKER ----
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
